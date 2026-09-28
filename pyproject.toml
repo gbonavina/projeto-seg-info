@@ -6,9 +6,11 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "google>=3.0.0",
+    "matplotlib",
     "numpy",
     "pandas",
     "pillow",
+    "scikit-image",
     "scikit-learn",
     "torch",
     "torchvision>=0.29.0",
