@@ -1,0 +1,210 @@
+\documentclass{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\title{Authentic or tampered?}
+\subtitle{Handcrafted descriptors, random forests, and a small CNN}
+\author{}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{What the project is deciding}
+  Every image is one of two classes:
+  \begin{itemize}
+    \item authentic, from the CASIA2 folder \texttt{Au}
+    \item tampered, from the CASIA2 folder \texttt{Tp}
+  \end{itemize}
+  There are 12{,}614 images. The same stratified split is used everywhere: 80\% train, 10\% validation, 10\% test, with seed 42.
+  \begin{center}
+    10{,}091 train \quad 1{,}261 validation \quad 1{,}262 test
+  \end{center}
+  Two families of models see that split. First a random forest on fixed descriptors. Then a small convolutional network that builds its own features.
+\end{frame}
+
+\begin{frame}{The path through the experiments}
+  \begin{enumerate}
+    \item Turn each image into a fixed vector of descriptors.
+    \item Do that again on the error-level analysis (ELA) of the same file.
+    \item Train a random forest on the RGB vector, the ELA vector, and both concatenated.
+    \item Train the same small CNN twice: once on the RGB image, once on the ELA image alone.
+  \end{enumerate}
+  The forest answers ``are these measurements enough?'' The CNN answers ``can a network find a better measurement by itself?''
+\end{frame}
+
+\section{Descriptors}
+
+\begin{frame}{A descriptor is a measurement, not a decision}
+  A descriptor compresses one image into a list of numbers that does not depend on the file's width or height. The classifier never sees the pixels. It sees only that list.
+
+  Every image is resized to $128 \times 128$ before the measurements, so every vector has the same length. The same five measurements are then computed on two pictures:
+  \begin{itemize}
+    \item the RGB image
+    \item the ELA image of that file
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The five measurements}
+  \small
+  \begin{tabular}{@{}p{0.28\textwidth}p{0.52\textwidth}r@{}}
+    \toprule
+    Descriptor & What it records & Values \\
+    \midrule
+    Channel stats & Mean and standard deviation of R, G, and B & 6 \\
+    HSV histogram & 8 bins of hue, saturation, and value & 24 \\
+    LBP & Uniform local binary pattern, 8 neighbors & 10 \\
+    GLCM & Contrast, homogeneity, energy, and three more & 12 \\
+    HOG & Gradient orientation on a grid of cells & 1764 \\
+    \midrule
+    One view & & 1816 \\
+    RGB and ELA together & & 3632 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  LBP, GLCM, and HOG are computed on luminance. The histogram is computed in HSV. HOG is most of the vector: 1764 of the 1816 numbers in each view.
+\end{frame}
+
+\begin{frame}{What each measurement is sensitive to}
+  \begin{itemize}
+    \item \textbf{Channel stats.} Overall brightness and how uneven it is. On an ELA image, a large mean means the pixels changed a lot when the file was resaved.
+    \item \textbf{HSV histogram.} The distribution of color, independent of where the color sits in the frame.
+    \item \textbf{LBP.} Local texture: for each pixel, which neighbors are brighter.
+    \item \textbf{GLCM.} How often neighboring gray levels occur together. The six Haralick properties are averaged over four angles and two distances.
+    \item \textbf{HOG.} Where the edges point, cell by cell. It keeps some spatial layout. The other four measurements do not.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{ELA, the second picture}
+  Error level analysis resaves the image as JPEG at quality 90 and subtracts that copy from the original. The difference is stretched to the full 0--255 range.
+
+  A region that was edited, or that was compressed at a different quality, tends to leave a stronger difference than the rest of the file. The ELA picture is still an RGB image, so the same five descriptors apply to it.
+
+  The ELA CNN later in the talk uses this picture as its only input. It does not also receive the original RGB image.
+\end{frame}
+
+\begin{frame}{Three vectors from one file}
+  \begin{description}
+    \item[RGB only] The first 1816 numbers. Stats, HSV, LBP, GLCM, HOG of the original image.
+    \item[ELA only] The last 1816 numbers. The same five descriptors of the ELA image.
+    \item[RGB + ELA] All 3632 numbers, the two blocks one after the other.
+  \end{description}
+  The random forest is trained three times, once on each vector. That shows whether the useful signal is in the photograph, in the compression residual, or in both.
+\end{frame}
+
+\section{Random forest}
+
+\begin{frame}{Why a forest}
+  A random forest is a vote of many decision trees. Each tree asks a sequence of questions of the form ``is feature $j$ above a threshold?'' and lands on authentic or tampered.
+
+  The forest used here has 300 trees, \texttt{class\_weight=balanced} so the smaller tampered class is not ignored, and \texttt{random\_state=42}. It is fit on the training split only. Validation is a check, not a search over hyperparameters.
+
+  Trees do not need the features to share a scale. A mean in $[0,1]$ and a HOG bin can sit in the same vector.
+\end{frame}
+
+\begin{frame}{What the forest found}
+  Full test set, 1{,}262 images.
+  \begin{center}
+    \begin{tabular}{lcccc}
+      \toprule
+      Features & Val.\ acc. & Accuracy & Recall & F1 \\
+      \midrule
+      RGB only & 0.726 & 0.733 & 0.671 & 0.671 \\
+      ELA only & 0.881 & 0.872 & 0.918 & 0.854 \\
+      RGB + ELA & 0.868 & 0.874 & 0.912 & 0.855 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  Recall and F1 treat tampered as the positive class. RGB + ELA and ELA only are almost the same model. Adding the RGB block does not move the test score in a meaningful way.
+\end{frame}
+
+\begin{frame}{How to read that table}
+  \begin{itemize}
+    \item The photograph's own descriptors reach about 0.73. That is the ceiling of these measurements when the compression residual is hidden.
+    \item The ELA descriptors reach about 0.87. Most of the forest's correct tampered decisions come from that half of the vector.
+    \item Concatenating both views does not beat ELA alone. The RGB half is largely redundant once ELA is present.
+  \end{itemize}
+  The classes are not two separated clouds in this vector space. A 2-means clustering of the same features agrees with the labels at chance level. The forest still works because each tree can cut the overlap with many small thresholds. Clustering cannot.
+\end{frame}
+
+\section{Convolutional networks}
+
+\begin{frame}{The CNN does not use those descriptors}
+  The network receives the pixels. During training it builds its own filters, so there is no LBP, GLCM, or HOG step in front of it.
+
+  The architecture is the same in both CNN experiments. Only the input picture changes.
+  \begin{itemize}
+    \item \textbf{Vanilla CNN.} The RGB image, resized to $224 \times 224$.
+    \item \textbf{ELA CNN.} The ELA image only, also $224 \times 224$. The original RGB image is not concatenated and not given as extra channels.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The network}
+  Three blocks, with 128, then 256, then 512 channels:
+  \begin{enumerate}
+    \item $3 \times 3$ convolution, padding 1
+    \item batch normalization
+    \item ReLU
+    \item $2 \times 2$ max pooling
+  \end{enumerate}
+  After the third pool, global average pooling reduces each of the 512 maps to a single number. Dropout at rate 0.5, then a linear layer with 2 outputs.
+
+  About 1.48 million parameters. Training runs for 10 epochs with Adam, learning rate $10^{-3}$, weight decay $10^{-5}$, and cross-entropy. The input has 3 channels in both experiments, because an ELA image is still RGB.
+\end{frame}
+
+\begin{frame}{What the CNN found}
+  Best validation accuracy over the 10 epochs.
+  \begin{center}
+    \begin{tabular}{lcc}
+      \toprule
+      Input & Best val.\ accuracy & Epoch \\
+      \midrule
+      RGB image & 0.732 & 10 \\
+      ELA image only & 0.914 & 9 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  The printed test accuracy in those notebooks is one batch of 32 images, so it is too noisy to compare with the forest. The validation numbers above are the fair CNN scores.
+\end{frame}
+
+\begin{frame}{Forest and CNN, side by side}
+  \begin{center}
+    \begin{tabular}{lcc}
+      \toprule
+      Setup & Score & Which split \\
+      \midrule
+      Forest, RGB descriptors & 0.733 & full test \\
+      CNN, RGB pixels & 0.732 & best validation \\
+      Forest, ELA descriptors & 0.872 & full test \\
+      CNN, ELA pixels & 0.914 & best validation \\
+      Forest, RGB + ELA descriptors & 0.874 & full test \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.4em}
+  On RGB, the fixed descriptors and the CNN land in the same place. On ELA, the CNN is ahead: it can use where the residual is bright, while most of the descriptors throw that location away.
+\end{frame}
+
+\begin{frame}{What is happening}
+  \begin{itemize}
+    \item The task is separable once compression error is visible. Both model families jump when the input is ELA.
+    \item On the raw photograph, neither family gets far past 0.73 with this setup. The tampering is not obvious in color and texture summaries, and this CNN does not invent a much better RGB feature in 10 epochs.
+    \item HOG keeps a coarse layout, but the other descriptors are histograms of the whole image. The ELA CNN keeps the map of the residual until the last pooling step, which is why 0.91 is available to it and not to the forest.
+    \item Giving the forest both views does not replace that map. ELA descriptors already contain almost everything the forest can use.
+  \end{itemize}
+\end{frame}
+
+\end{document}
