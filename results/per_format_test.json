@@ -1,0 +1,46 @@
+{
+  "vit_rgb": {
+    "authentic.bmp": {
+      "correct": 0,
+      "n": 6,
+      "acc": 0.0
+    },
+    "authentic.jpg": {
+      "correct": 545,
+      "n": 743,
+      "acc": 0.7335
+    },
+    "tampered.jpg": {
+      "correct": 157,
+      "n": 207,
+      "acc": 0.7585
+    },
+    "tampered.tif": {
+      "correct": 214,
+      "n": 306,
+      "acc": 0.6993
+    }
+  },
+  "vit_ela": {
+    "authentic.bmp": {
+      "correct": 5,
+      "n": 6,
+      "acc": 0.8333
+    },
+    "authentic.jpg": {
+      "correct": 659,
+      "n": 743,
+      "acc": 0.8869
+    },
+    "tampered.jpg": {
+      "correct": 195,
+      "n": 207,
+      "acc": 0.942
+    },
+    "tampered.tif": {
+      "correct": 259,
+      "n": 306,
+      "acc": 0.8464
+    }
+  }
+}

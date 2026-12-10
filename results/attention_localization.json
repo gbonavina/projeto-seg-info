@@ -1,0 +1,69 @@
+{
+  "all_tampered_with_mask": {
+    "n": 497,
+    "center_prior_auc_mean": 0.5625153429662988,
+    "vit_rgb_rollout_auc_mean": 0.5515570731504784,
+    "vit_rgb_rollout_auc_median": 0.5676907801560948,
+    "vit_rgb_rollout_frac_above_0.5": 0.5995975855130785,
+    "vit_rgb_grad_attn_auc_mean": 0.6986993364540313,
+    "vit_rgb_grad_attn_auc_median": 0.7624149260280733,
+    "vit_rgb_grad_attn_frac_above_0.5": 0.7585513078470825,
+    "vit_ela_rollout_auc_mean": 0.35487831017489224,
+    "vit_ela_rollout_auc_median": 0.30072351619918736,
+    "vit_ela_rollout_frac_above_0.5": 0.25553319919517103,
+    "vit_ela_grad_attn_auc_mean": 0.7643741505906704,
+    "vit_ela_grad_attn_auc_median": 0.8351449296786019,
+    "vit_ela_grad_attn_frac_above_0.5": 0.8470824949698189
+  },
+  "detected_by_vit_ela": {
+    "n": 439,
+    "center_prior_auc_mean": 0.5597129314121067,
+    "vit_rgb_rollout_auc_mean": 0.5570131061568466,
+    "vit_rgb_rollout_auc_median": 0.5713734524080059,
+    "vit_rgb_rollout_frac_above_0.5": 0.6127562642369021,
+    "vit_rgb_grad_attn_auc_mean": 0.7113734728019445,
+    "vit_rgb_grad_attn_auc_median": 0.7820471001956668,
+    "vit_rgb_grad_attn_frac_above_0.5": 0.7813211845102506,
+    "vit_ela_rollout_auc_mean": 0.34814879516208797,
+    "vit_ela_rollout_auc_median": 0.29051382722085684,
+    "vit_ela_rollout_frac_above_0.5": 0.24145785876993167,
+    "vit_ela_grad_attn_auc_mean": 0.7715789758726082,
+    "vit_ela_grad_attn_auc_median": 0.8457612728549557,
+    "vit_ela_grad_attn_frac_above_0.5": 0.8519362186788155
+  },
+  "by_format": {
+    "jpg": {
+      "n": 199,
+      "center_prior_auc_mean": 0.6107114548773044,
+      "vit_rgb_rollout_auc_mean": 0.5915362654224872,
+      "vit_rgb_rollout_auc_median": 0.5954765959815133,
+      "vit_rgb_rollout_frac_above_0.5": 0.6582914572864321,
+      "vit_rgb_grad_attn_auc_mean": 0.7523133974099226,
+      "vit_rgb_grad_attn_auc_median": 0.8508253141297263,
+      "vit_rgb_grad_attn_frac_above_0.5": 0.8291457286432161,
+      "vit_ela_rollout_auc_mean": 0.3635880027200455,
+      "vit_ela_rollout_auc_median": 0.32470256142034826,
+      "vit_ela_rollout_frac_above_0.5": 0.2562814070351759,
+      "vit_ela_grad_attn_auc_mean": 0.7150759673624266,
+      "vit_ela_grad_attn_auc_median": 0.7489535828144571,
+      "vit_ela_grad_attn_frac_above_0.5": 0.7939698492462312
+    },
+    "tif": {
+      "n": 298,
+      "center_prior_auc_mean": 0.5303306910525737,
+      "vit_rgb_rollout_auc_mean": 0.5248595588480295,
+      "vit_rgb_rollout_auc_median": 0.541528231570659,
+      "vit_rgb_rollout_frac_above_0.5": 0.5604026845637584,
+      "vit_rgb_grad_attn_auc_mean": 0.6628966581646943,
+      "vit_rgb_grad_attn_auc_median": 0.7042601644884954,
+      "vit_rgb_grad_attn_frac_above_0.5": 0.7114093959731543,
+      "vit_ela_rollout_auc_mean": 0.34906210609272614,
+      "vit_ela_rollout_auc_median": 0.28526417879122684,
+      "vit_ela_rollout_frac_above_0.5": 0.2550335570469799,
+      "vit_ela_grad_attn_auc_mean": 0.7972947494578535,
+      "vit_ela_grad_attn_auc_median": 0.8799755596093246,
+      "vit_ela_grad_attn_frac_above_0.5": 0.8825503355704698
+    }
+  },
+  "notes": "pixel-level ROC-AUC between the upsampled 14x14 map and the GT mask at native resolution, per image, then averaged. center_prior = fixed Gaussian centred on the image."
+}

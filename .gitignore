@@ -1,3 +1,36 @@
 /data/
 casia2-processed.tar.gz
 descriptors/cache/
+models/protocols/
+results/protocols/**/*.err
+models/native/
+results/native/**/*.err
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# model checkpoints (too large for GitHub; regenerate with the scripts)
+*.pth
+models/native/
+
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+paper/*.log
+presentation/*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+
+# per-run results: shipped compressed in results/raw_runs.tar.gz
+results/protocols/
+results/history_eval/
+results/native/

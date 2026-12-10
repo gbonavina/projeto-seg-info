@@ -1,0 +1,15 @@
+{
+  "examples": [
+    "Tp_D_CRN_M_B_sec00085_arc00065_11450",
+    "Tp_D_NRN_M_N_art00025_cha00029_11680",
+    "Tp_D_NRN_S_N_pla10124_nat00095_11705",
+    "Tp_D_CRN_S_N_cha00078_ani00013_00398",
+    "Tp_S_CND_S_N_ani00009_ani00009_00129",
+    "Tp_S_NNN_S_B_txt00092_txt00092_00691"
+  ],
+  "failures": [
+    "Tp_D_CRN_M_N_art00067_ani00096_11802",
+    "Tp_S_CRN_M_N_txt00084_txt00084_11301",
+    "Tp_S_NNN_S_N_pla00061_pla00061_00592"
+  ]
+}

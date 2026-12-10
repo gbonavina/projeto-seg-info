@@ -1,0 +1,718 @@
+{
+ "random_raw/resnet18_pt_ela": {
+  "protocol": "random_raw",
+  "model": "resnet18_pt",
+  "input": "ela",
+  "n_images": 495,
+  "seeds": {
+   "0": {
+    "all": {
+     "n": 495,
+     "pixel_auc": {
+      "mean": 0.6442,
+      "median": 0.694
+     },
+     "pointing": {
+      "mean": 0.1818,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.4757,
+      "median": 1.3519
+     },
+     "iou": {
+      "mean": 0.0903,
+      "median": 0.0433
+     }
+    },
+    "detected": {
+     "n": 467,
+     "pixel_auc": {
+      "mean": 0.6505,
+      "median": 0.7131
+     },
+     "pointing": {
+      "mean": 0.1863,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.5062,
+      "median": 1.3925
+     },
+     "iou": {
+      "mean": 0.0939,
+      "median": 0.0489
+     }
+    },
+    "detection_rate": 0.9434
+   },
+   "1": {
+    "all": {
+     "n": 495,
+     "pixel_auc": {
+      "mean": 0.6737,
+      "median": 0.7515
+     },
+     "pointing": {
+      "mean": 0.2,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.6459,
+      "median": 1.5015
+     },
+     "iou": {
+      "mean": 0.1033,
+      "median": 0.0503
+     }
+    },
+    "detected": {
+     "n": 445,
+     "pixel_auc": {
+      "mean": 0.6881,
+      "median": 0.7771
+     },
+     "pointing": {
+      "mean": 0.2135,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.7117,
+      "median": 1.5596
+     },
+     "iou": {
+      "mean": 0.111,
+      "median": 0.0618
+     }
+    },
+    "detection_rate": 0.899
+   },
+   "2": {
+    "all": {
+     "n": 495,
+     "pixel_auc": {
+      "mean": 0.6774,
+      "median": 0.7437
+     },
+     "pointing": {
+      "mean": 0.2121,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.6426,
+      "median": 1.4432
+     },
+     "iou": {
+      "mean": 0.1073,
+      "median": 0.0589
+     }
+    },
+    "detected": {
+     "n": 457,
+     "pixel_auc": {
+      "mean": 0.6909,
+      "median": 0.7723
+     },
+     "pointing": {
+      "mean": 0.221,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.6647,
+      "median": 1.5195
+     },
+     "iou": {
+      "mean": 0.1117,
+      "median": 0.0625
+     }
+    },
+    "detection_rate": 0.9232
+   }
+  },
+  "mean_over_seeds": {
+   "pixel_auc": 0.6651,
+   "pointing": 0.198,
+   "lift": 1.5881,
+   "iou": 0.1003
+  },
+  "median_over_seeds": {
+   "pixel_auc": 0.7297,
+   "lift": 1.4322
+  },
+  "baseline_uniform": {
+   "n": 495,
+   "pixel_auc": {
+    "mean": 0.5,
+    "median": 0.5
+   },
+   "pointing": {
+    "mean": 0.084,
+    "median": 0.0303
+   },
+   "lift": {
+    "mean": 1.0,
+    "median": 1.0
+   },
+   "iou": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  "baseline_centred_gaussian": {
+   "n": 495,
+   "pixel_auc": {
+    "mean": 0.5636,
+    "median": 0.5447
+   },
+   "pointing": {
+    "mean": 0.0889,
+    "median": 0.0
+   },
+   "lift": {
+    "mean": 1.1493,
+    "median": 1.0044
+   },
+   "iou": {
+    "mean": 0.0632,
+    "median": 0.0199
+   }
+  }
+ },
+ "grouped_norm/resnet18_pt_rgb": {
+  "protocol": "grouped_norm",
+  "model": "resnet18_pt",
+  "input": "rgb",
+  "n_images": 447,
+  "seeds": {
+   "0": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.5546,
+      "median": 0.5597
+     },
+     "pointing": {
+      "mean": 0.0649,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.2214,
+      "median": 1.0288
+     },
+     "iou": {
+      "mean": 0.0461,
+      "median": 0.0131
+     }
+    },
+    "detected": {
+     "n": 364,
+     "pixel_auc": {
+      "mean": 0.5454,
+      "median": 0.5478
+     },
+     "pointing": {
+      "mean": 0.0577,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.135,
+      "median": 1.0364
+     },
+     "iou": {
+      "mean": 0.0457,
+      "median": 0.0142
+     }
+    },
+    "detection_rate": 0.8143
+   },
+   "1": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.6211,
+      "median": 0.6529
+     },
+     "pointing": {
+      "mean": 0.1096,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.3723,
+      "median": 1.2253
+     },
+     "iou": {
+      "mean": 0.0689,
+      "median": 0.0239
+     }
+    },
+    "detected": {
+     "n": 337,
+     "pixel_auc": {
+      "mean": 0.6283,
+      "median": 0.6712
+     },
+     "pointing": {
+      "mean": 0.1128,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.3401,
+      "median": 1.2373
+     },
+     "iou": {
+      "mean": 0.0669,
+      "median": 0.0246
+     }
+    },
+    "detection_rate": 0.7539
+   },
+   "2": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.5987,
+      "median": 0.6195
+     },
+     "pointing": {
+      "mean": 0.1007,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.373,
+      "median": 1.1844
+     },
+     "iou": {
+      "mean": 0.0656,
+      "median": 0.0111
+     }
+    },
+    "detected": {
+     "n": 345,
+     "pixel_auc": {
+      "mean": 0.6119,
+      "median": 0.6581
+     },
+     "pointing": {
+      "mean": 0.0928,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.3766,
+      "median": 1.2635
+     },
+     "iou": {
+      "mean": 0.0692,
+      "median": 0.0146
+     }
+    },
+    "detection_rate": 0.7718
+   }
+  },
+  "mean_over_seeds": {
+   "pixel_auc": 0.5915,
+   "pointing": 0.0917,
+   "lift": 1.3222,
+   "iou": 0.0602
+  },
+  "median_over_seeds": {
+   "pixel_auc": 0.6107,
+   "lift": 1.1462
+  },
+  "baseline_uniform": {
+   "n": 447,
+   "pixel_auc": {
+    "mean": 0.5,
+    "median": 0.5
+   },
+   "pointing": {
+    "mean": 0.0528,
+    "median": 0.0252
+   },
+   "lift": {
+    "mean": 1.0,
+    "median": 1.0
+   },
+   "iou": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  "baseline_centred_gaussian": {
+   "n": 447,
+   "pixel_auc": {
+    "mean": 0.5565,
+    "median": 0.56
+   },
+   "pointing": {
+    "mean": 0.0515,
+    "median": 0.0
+   },
+   "lift": {
+    "mean": 1.1262,
+    "median": 0.9975
+   },
+   "iou": {
+    "mean": 0.047,
+    "median": 0.0132
+   }
+  }
+ },
+ "grouped_hist/resnet18_pt_rgb": {
+  "protocol": "grouped_hist",
+  "model": "resnet18_pt",
+  "input": "rgb",
+  "n_images": 447,
+  "seeds": {
+   "0": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.5494,
+      "median": 0.5632
+     },
+     "pointing": {
+      "mean": 0.0783,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.1333,
+      "median": 1.0617
+     },
+     "iou": {
+      "mean": 0.0521,
+      "median": 0.0154
+     }
+    },
+    "detected": {
+     "n": 398,
+     "pixel_auc": {
+      "mean": 0.5466,
+      "median": 0.5624
+     },
+     "pointing": {
+      "mean": 0.0754,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.1123,
+      "median": 1.0624
+     },
+     "iou": {
+      "mean": 0.0512,
+      "median": 0.0181
+     }
+    },
+    "detection_rate": 0.8904
+   },
+   "1": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.6218,
+      "median": 0.6777
+     },
+     "pointing": {
+      "mean": 0.1387,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.5258,
+      "median": 1.244
+     },
+     "iou": {
+      "mean": 0.0822,
+      "median": 0.0155
+     }
+    },
+    "detected": {
+     "n": 377,
+     "pixel_auc": {
+      "mean": 0.6369,
+      "median": 0.7125
+     },
+     "pointing": {
+      "mean": 0.1485,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.5813,
+      "median": 1.3013
+     },
+     "iou": {
+      "mean": 0.0867,
+      "median": 0.0172
+     }
+    },
+    "detection_rate": 0.8434
+   },
+   "2": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.6374,
+      "median": 0.6465
+     },
+     "pointing": {
+      "mean": 0.1566,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.6921,
+      "median": 1.1944
+     },
+     "iou": {
+      "mean": 0.0811,
+      "median": 0.0097
+     }
+    },
+    "detected": {
+     "n": 333,
+     "pixel_auc": {
+      "mean": 0.6684,
+      "median": 0.7149
+     },
+     "pointing": {
+      "mean": 0.1682,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.8003,
+      "median": 1.4409
+     },
+     "iou": {
+      "mean": 0.092,
+      "median": 0.0285
+     }
+    },
+    "detection_rate": 0.745
+   }
+  },
+  "mean_over_seeds": {
+   "pixel_auc": 0.6029,
+   "pointing": 0.1245,
+   "lift": 1.4504,
+   "iou": 0.0718
+  },
+  "median_over_seeds": {
+   "pixel_auc": 0.6291,
+   "lift": 1.1667
+  },
+  "baseline_uniform": {
+   "n": 447,
+   "pixel_auc": {
+    "mean": 0.5,
+    "median": 0.5
+   },
+   "pointing": {
+    "mean": 0.0528,
+    "median": 0.0252
+   },
+   "lift": {
+    "mean": 1.0,
+    "median": 1.0
+   },
+   "iou": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  "baseline_centred_gaussian": {
+   "n": 447,
+   "pixel_auc": {
+    "mean": 0.5565,
+    "median": 0.56
+   },
+   "pointing": {
+    "mean": 0.0515,
+    "median": 0.0
+   },
+   "lift": {
+    "mean": 1.1262,
+    "median": 0.9975
+   },
+   "iou": {
+    "mean": 0.047,
+    "median": 0.0132
+   }
+  }
+ },
+ "grouped_hist/resnet18_pt_ela": {
+  "protocol": "grouped_hist",
+  "model": "resnet18_pt",
+  "input": "ela",
+  "n_images": 447,
+  "seeds": {
+   "0": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.5768,
+      "median": 0.592
+     },
+     "pointing": {
+      "mean": 0.1007,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.2566,
+      "median": 1.1338
+     },
+     "iou": {
+      "mean": 0.0544,
+      "median": 0.0162
+     }
+    },
+    "detected": {
+     "n": 369,
+     "pixel_auc": {
+      "mean": 0.5834,
+      "median": 0.6049
+     },
+     "pointing": {
+      "mean": 0.1057,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.2615,
+      "median": 1.163
+     },
+     "iou": {
+      "mean": 0.0553,
+      "median": 0.0202
+     }
+    },
+    "detection_rate": 0.8255
+   },
+   "1": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.5816,
+      "median": 0.592
+     },
+     "pointing": {
+      "mean": 0.1029,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.2597,
+      "median": 1.0613
+     },
+     "iou": {
+      "mean": 0.0573,
+      "median": 0.0097
+     }
+    },
+    "detected": {
+     "n": 335,
+     "pixel_auc": {
+      "mean": 0.5904,
+      "median": 0.6202
+     },
+     "pointing": {
+      "mean": 0.1045,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.2646,
+      "median": 1.1164
+     },
+     "iou": {
+      "mean": 0.058,
+      "median": 0.0138
+     }
+    },
+    "detection_rate": 0.7494
+   },
+   "2": {
+    "all": {
+     "n": 447,
+     "pixel_auc": {
+      "mean": 0.5898,
+      "median": 0.5937
+     },
+     "pointing": {
+      "mean": 0.0917,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.3559,
+      "median": 1.1094
+     },
+     "iou": {
+      "mean": 0.0532,
+      "median": 0.0037
+     }
+    },
+    "detected": {
+     "n": 315,
+     "pixel_auc": {
+      "mean": 0.6096,
+      "median": 0.6255
+     },
+     "pointing": {
+      "mean": 0.1079,
+      "median": 0.0
+     },
+     "lift": {
+      "mean": 1.4179,
+      "median": 1.2027
+     },
+     "iou": {
+      "mean": 0.0589,
+      "median": 0.0098
+     }
+    },
+    "detection_rate": 0.7047
+   }
+  },
+  "mean_over_seeds": {
+   "pixel_auc": 0.5827,
+   "pointing": 0.0984,
+   "lift": 1.2907,
+   "iou": 0.055
+  },
+  "median_over_seeds": {
+   "pixel_auc": 0.5926,
+   "lift": 1.1015
+  },
+  "baseline_uniform": {
+   "n": 447,
+   "pixel_auc": {
+    "mean": 0.5,
+    "median": 0.5
+   },
+   "pointing": {
+    "mean": 0.0528,
+    "median": 0.0252
+   },
+   "lift": {
+    "mean": 1.0,
+    "median": 1.0
+   },
+   "iou": {
+    "mean": 0.0,
+    "median": 0.0
+   }
+  },
+  "baseline_centred_gaussian": {
+   "n": 447,
+   "pixel_auc": {
+    "mean": 0.5565,
+    "median": 0.56
+   },
+   "pointing": {
+    "mean": 0.0515,
+    "median": 0.0
+   },
+   "lift": {
+    "mean": 1.1262,
+    "median": 0.9975
+   },
+   "iou": {
+    "mean": 0.047,
+    "median": 0.0132
+   }
+  }
+ }
+}

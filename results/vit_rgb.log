@@ -1,0 +1,16 @@
+loaded cache casia2_train_rgb_224_seed42.pt
+loaded cache casia2_val_rgb_224_seed42.pt
+loaded cache casia2_test_rgb_224_seed42.pt
+[vit_rgb] params: 85,800,194 total, 28,354,562 trainable
+Epoch 1/10, Train Loss: 0.6170, Train Accuracy: 0.6731, Val Loss: 0.5447, Val Accuracy: 0.7185, Time: 31s
+Epoch 2/10, Train Loss: 0.5411, Train Accuracy: 0.7494, Val Loss: 0.5127, Val Accuracy: 0.7375, Time: 60s
+Epoch 3/10, Train Loss: 0.4925, Train Accuracy: 0.7904, Val Loss: 0.5291, Val Accuracy: 0.7439, Time: 45s
+Epoch 4/10, Train Loss: 0.4610, Train Accuracy: 0.8159, Val Loss: 0.5308, Val Accuracy: 0.7391, Time: 46s
+Epoch 5/10, Train Loss: 0.4356, Train Accuracy: 0.8302, Val Loss: 0.5492, Val Accuracy: 0.7518, Time: 34s
+Epoch 6/10, Train Loss: 0.4164, Train Accuracy: 0.8474, Val Loss: 0.5567, Val Accuracy: 0.7375, Time: 29s
+Epoch 7/10, Train Loss: 0.4016, Train Accuracy: 0.8622, Val Loss: 0.5633, Val Accuracy: 0.7193, Time: 37s
+Epoch 8/10, Train Loss: 0.3895, Train Accuracy: 0.8714, Val Loss: 0.5741, Val Accuracy: 0.7320, Time: 27s
+Epoch 9/10, Train Loss: 0.3811, Train Accuracy: 0.8789, Val Loss: 0.5767, Val Accuracy: 0.7272, Time: 45s
+Epoch 10/10, Train Loss: 0.3759, Train Accuracy: 0.8845, Val Loss: 0.5752, Val Accuracy: 0.7256, Time: 35s
+[vit_rgb] test: {"accuracy": 0.7250396196513471, "precision": 0.6440972222222222, "recall": 0.723196881091618, "f1": 0.6813590449954087, "roc_auc": 0.7995937403217285, "confusion_matrix": [[544, 205], [142, 371]], "n_test": 1262}
+[vit_rgb] saved /mnt/hdd/home/gbonavina/GitHub/mt-unet/results/vit_rgb.json and /mnt/hdd/home/gbonavina/GitHub/mt-unet/models/best_vit_rgb_model.pth

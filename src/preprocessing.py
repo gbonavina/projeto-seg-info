@@ -73,6 +73,16 @@ def stratified_train_val_test_split(
     return train_idx, val_idx, test_idx
 
 
+def load_image(path: str | Path, use_ela: bool = False) -> Image.Image:
+    """Load one sample as an RGB PIL image, or its ELA map when ``use_ela``."""
+    if use_ela:
+        from utils.ela import compute_ela
+
+        return compute_ela(path)
+    with Image.open(path) as image:
+        return image.convert("RGB")
+
+
 def _build_transform(image_size: int, train: bool) -> transforms.Compose:
     ops: list[object] = [transforms.Resize((image_size, image_size))]
     if train:
@@ -104,13 +114,7 @@ class CASIA2ImageDataset(Dataset):
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
         path, label = self.samples[index]
-        if self.use_ela:
-            from utils.ela import compute_ela
-
-            image = compute_ela(path)
-        else:
-            image = Image.open(path).convert("RGB")
-        image_t = self.transform(image)
+        image_t = self.transform(load_image(path, self.use_ela))
         label_t = torch.tensor(label, dtype=torch.long)
         return image_t, label_t
 

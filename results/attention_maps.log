@@ -1,0 +1,38 @@
+  attention maps: 25/513 tampered test images
+  attention maps: 50/513 tampered test images
+  attention maps: 75/513 tampered test images
+  attention maps: 100/513 tampered test images
+  attention maps: 125/513 tampered test images
+  attention maps: 150/513 tampered test images
+  attention maps: 175/513 tampered test images
+  attention maps: 200/513 tampered test images
+  attention maps: 225/513 tampered test images
+  attention maps: 250/513 tampered test images
+  attention maps: 275/513 tampered test images
+  attention maps: 300/513 tampered test images
+  attention maps: 325/513 tampered test images
+  attention maps: 350/513 tampered test images
+  attention maps: 375/513 tampered test images
+  attention maps: 400/513 tampered test images
+  attention maps: 425/513 tampered test images
+  attention maps: 450/513 tampered test images
+  attention maps: 475/513 tampered test images
+  attention maps: 500/513 tampered test images
+  attention maps: 513/513 tampered test images
+{
+ "n": 497,
+ "center_prior_auc_mean": 0.5625153429662988,
+ "vit_rgb_rollout_auc_mean": 0.5515570731504784,
+ "vit_rgb_rollout_auc_median": 0.5676907801560948,
+ "vit_rgb_rollout_frac_above_0.5": 0.5995975855130785,
+ "vit_rgb_grad_attn_auc_mean": 0.6986993364540313,
+ "vit_rgb_grad_attn_auc_median": 0.7624149260280733,
+ "vit_rgb_grad_attn_frac_above_0.5": 0.7585513078470825,
+ "vit_ela_rollout_auc_mean": 0.35487831017489224,
+ "vit_ela_rollout_auc_median": 0.30072351619918736,
+ "vit_ela_rollout_frac_above_0.5": 0.25553319919517103,
+ "vit_ela_grad_attn_auc_mean": 0.7643741505906704,
+ "vit_ela_grad_attn_auc_median": 0.8351449296786019,
+ "vit_ela_grad_attn_frac_above_0.5": 0.8470824949698189
+}
+figures -> /mnt/hdd/home/gbonavina/GitHub/mt-unet/experiments/figures

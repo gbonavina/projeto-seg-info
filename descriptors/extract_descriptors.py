@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.preprocessing import collect_casia2_samples
-from utils.ela import compute_ela
+from src.preprocessing import _build_transform, collect_casia2_samples, load_image
 
-IMAGE_SIZE = 128
+# Same input the CNNs see: src.preprocessing eval transform at 224x224.
+IMAGE_SIZE = 224
 HSV_BINS = 8
 LBP_P = 8
 LBP_R = 1
@@ -39,7 +39,8 @@ HOG_ORIENTATIONS = 9
 HOG_PIXELS_PER_CELL = (16, 16)
 HOG_CELLS_PER_BLOCK = (2, 2)
 
-CACHE_VERSION = "rgb-ela-v1"
+CACHE_VERSION = "cnn-input-224-v2"
+N_JOBS = 8  # CPU cores used for extraction and the random forest
 DEFAULT_CACHE = ROOT / "descriptors" / "cache" / "features.npz"
 
 _VIEW_GROUPS = (
@@ -79,9 +80,12 @@ FEATURES_PER_VIEW = FEATURE_GROUPS[len(FEATURE_GROUPS) // 2][1]
 N_FEATURES = FEATURE_GROUPS[-1][2]
 
 
+_EVAL_TRANSFORM = _build_transform(IMAGE_SIZE, train=False)
+
+
 def _prepare(image: Image.Image) -> tuple[np.ndarray, np.ndarray]:
-    rgb_u8 = np.asarray(image.convert("RGB").resize((IMAGE_SIZE, IMAGE_SIZE), Image.BILINEAR))
-    rgb = rgb_u8.astype(np.float32) / 255.0
+    """Apply the CNN eval transform (Resize + ToTensor) and return HWC rgb + gray."""
+    rgb = _EVAL_TRANSFORM(image).permute(1, 2, 0).numpy().astype(np.float32)
     gray = rgb2gray(rgb).astype(np.float32)
     return rgb, gray
 
@@ -163,10 +167,8 @@ def describe(image: Image.Image) -> np.ndarray:
 def describe_sample(path: str | Path) -> np.ndarray:
     """RGB descriptors concatenated with the same descriptors on the ELA image."""
     path = Path(path)
-    with Image.open(path) as image:
-        rgb = image.convert("RGB")
-        rgb.load()
-    ela = compute_ela(path)
+    rgb = load_image(path, use_ela=False)
+    ela = load_image(path, use_ela=True)
     return np.concatenate([describe(rgb), describe(ela)]).astype(np.float32)
 
 
@@ -192,7 +194,7 @@ def _load_cache(cache_path: Path) -> tuple[np.ndarray, np.ndarray]:
 def build_feature_matrix(
     samples: Sequence[tuple[Path, int]] | None = None,
     cache_path: str | Path | None = None,
-    n_jobs: int = -1,
+    n_jobs: int = N_JOBS,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Extract descriptors for CASIA2 samples and cache ``X`` (float32) and ``y``."""
     if samples is None:

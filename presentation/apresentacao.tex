@@ -1,0 +1,324 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+
+\usetheme[progressbar=frametitle,numbering=fraction]{metropolis}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{icomma}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+% Every number comes from the article's generated macros (scripts/paper_assets.py).
+\input{../paper/generated/numbers.tex}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\graphicspath{{../paper/figures/}}
+
+\definecolor{destaque}{HTML}{D62728}
+\newcommand{\destaque}[1]{{\Huge\bfseries\textcolor{destaque}{#1}}}
+
+\title{Basta re-salvar}
+\subtitle{Como um JPEG engana detectores de adulteração de imagens treinados no CASIA v2.0}
+\author{Gabriel L. Bonavina}
+\institute{Instituto de Ciência e Tecnologia (ICT) --- UNIFESP, São José dos Campos}
+\date{Segurança da Informação}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+\begin{frame}{Motivação}
+\begin{itemize}
+  \item Imagens adulteradas sustentam \textbf{fraudes documentais}, \textbf{desinformação} e
+        \textbf{provas fabricadas}.
+  \item Detectores automáticos prometem fazer a triagem em escala.
+  \item A pergunta de segurança:
+        \begin{center}
+        \emph{o detector resiste a um adversário que sabe que está sendo examinado?}
+        \end{center}
+  \item Um detector que se contorna com uma operação trivial dá uma \textbf{falsa sensação de
+        segurança}, o que é pior do que não ter detector.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{O cenário: CASIA v2.0 e ELA}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\textbf{CASIA v2.0}: o conjunto mais usado para classificar imagens em \emph{autênticas} ou
+\emph{adulteradas} (7.491 autênticas, 5.123 adulteradas).
+
+\medskip
+\textbf{Literatura recente}: de \textbf{93\% a 99\%} de acurácia, quase sempre com
+\textbf{ELA} (Análise de Nível de Erro).
+
+\medskip
+\textbf{Nossos experimentos iniciais}: CNN, ResNet-18, ViT-B/16 e Random Forest, de 87\% a 92\% com
+ELA, de 14 a 24 pontos acima da imagem comum (RGB).
+
+\column{0.42\textwidth}
+\begin{block}{ELA em uma frase}
+Re-salva a imagem como JPEG e mostra a diferença para a original. Um objeto colado tende a
+aparecer com outro ``nível de erro''.
+\end{block}
+\end{columns}
+
+\bigskip
+\centering
+\alert{Esses números medem mesmo a detecção de adulteração?}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{Três perguntas}
+\begin{enumerate}
+  \item Quanto do desempenho no CASIA v2.0 vem da \textbf{forma como os arquivos foram gravados}?
+  \item Um adversário consegue \textbf{explorar} isso para enganar o detector?
+  \item Qual é o \textbf{desempenho real} quando esse efeito é removido?
+\end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\section{1. A classe está escrita no arquivo}
+
+\begin{frame}{Como cada classe está gravada}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tabular}{llr}
+\toprule
+Classe & Formato & Imagens \\
+\midrule
+Autêntica & JPEG q$\leq$84 & 4.557 \\
+Autêntica & JPEG q85--92 & 2.046 \\
+Autêntica & JPEG q93--94 & 706 \\
+\midrule
+Adulterada & \textbf{TIFF sem compressão} & \textbf{3.059} \\
+Adulterada & \textbf{JPEG q93--94} & \textbf{1.935} \\
+\bottomrule
+\end{tabular}
+
+\column{0.47\textwidth}
+\begin{itemize}
+  \item 60\% das adulteradas são \textbf{TIFF sem compressão}.
+  \item 92\% das adulteradas JPEG estão em \textbf{qualidade 93}.
+  \item As autênticas são quase todas JPEG \textbf{q84 ou q90}.
+\end{itemize}
+\end{columns}
+
+\bigskip
+\centering
+As duas classes quase não se sobrepõem em formato e qualidade.
+\end{frame}
+
+\begin{frame}{Uma regra que nunca olha um pixel}
+\centering
+\includegraphics[width=0.8\textwidth]{slide_metadata.pdf}
+
+Uma árvore de decisão com só dois atributos do arquivo (\emph{é JPEG?} e \emph{qual a qualidade?})
+acerta \alert{\MetaAccRandom} do teste, \textbf{mais que todos os modelos}.
+\end{frame}
+
+\begin{frame}{E mais: vazamento de origem}
+\begin{columns}[c]
+\column{0.42\textwidth}
+\centering
+\destaque{\LeakTestTp}
+
+\medskip
+das adulteradas de teste foram montadas com imagens \textbf{que estão no treino}
+
+\column{0.55\textwidth}
+\begin{itemize}
+  \item Cada adulterada é feita com pedaços de 1 ou 2 autênticas do próprio conjunto; o nome do
+        arquivo diz quais.
+  \item Na divisão aleatória usual, o modelo pode \textbf{reconhecer o conteúdo} em vez de detectar
+        a edição.
+  \item Trabalho próximo (Mandala, 2026) viu o problema do TIFF, mas não o da \textbf{qualidade JPEG}:
+        no seu protocolo ``só JPEG'', a qualidade sozinha ainda dá ROC-AUC 0,992.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\section{2. O ataque: basta re-salvar}
+
+\begin{frame}{Re-salvar como JPEG esconde a adulteração}
+\centering
+\includegraphics[width=\textwidth]{slide_attack.pdf}
+
+\small
+ResNet-18 + ELA (protocolo usual): detecta \alert{\AtkResNetBefore} das adulteradas como estão
+gravadas e só \alert{\AtkResNetAfterMin{} a \AtkResNetAfterMax} depois de re-salvas.
+Redes sociais e mensageiros fazem esse re-salvamento \textbf{automaticamente}.
+\end{frame}
+
+\begin{frame}{O modelo decide pelo arquivo, não pela imagem}
+\begin{columns}[c]
+\column{0.42\textwidth}
+\centering
+\includegraphics[height=0.82\textheight]{fig_confusion.pdf}
+
+\column{0.55\textwidth}
+\textbf{Mesmo modelo, erros em sentidos opostos:}
+\begin{itemize}
+  \item \textbf{Columbia} (tudo TIFF sem compressão): chama \alert{\CMColUsualAuAsTp} das
+        \emph{autênticas} de adulteradas.
+  \item \textbf{Ataque} (CASIA re-salvo em JPEG): deixa passar \alert{\CMAtkUsualTpAsAu} das
+        \emph{adulteradas} como autênticas.
+\end{itemize}
+\medskip
+O modelo do protocolo controlado erra nas duas classes, mas \textbf{não colapsa} para nenhuma delas.
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\section{3. O desempenho real}
+
+\begin{frame}{Protocolo controlado}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Protocolo usual} (literatura)
+\begin{itemize}
+  \item divisão aleatória treino/teste
+  \item imagens como estão gravadas
+\end{itemize}
+
+\column{0.47\textwidth}
+\textbf{Protocolo controlado} (proposto)
+\begin{enumerate}
+  \item divisão \textbf{por imagem de origem}
+  \item \textbf{recompressão} das duas classes, com qualidade sorteada (70--95)
+  \item \textbf{mesmo histórico} de compressão nas duas classes
+\end{enumerate}
+\end{columns}
+
+\bigskip
+Avaliados: CNN própria, ResNet-18 (do zero e ImageNet), ViT-B/16 e Random Forest, com entrada RGB
+ou ELA, \textbf{3 treinos} por configuração.
+\end{frame}
+
+\begin{frame}{Qual correção importa? A compressão}
+\centering
+\includegraphics[width=\textwidth]{fig_ladder.pdf}
+
+\small
+Com \textbf{ELA}, a ROC-AUC cai \AblCompELAMin--\AblCompELAMax{} quando a compressão é controlada e
+quase nada (\(\leq\)\AblLeakELAMax) quando só o vazamento de origem é removido. Com \textbf{RGB}, quase
+nada muda.
+\end{frame}
+
+\begin{frame}{Usual vs.\ controlado}
+\centering
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{Protocolo usual} & \multicolumn{2}{c}{Protocolo controlado} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Modelo & Entrada & Acurácia & ROC-AUC & Acurácia & ROC-AUC \\
+\midrule
+CNN própria & ELA & \UsualCNNELAAcc & \UsualCNNELAAUC & \CtrlCNNELAAcc & \CtrlCNNELAAUC \\
+ResNet-18 (do zero) & ELA & \UsualResZeroELAAcc & \UsualResZeroELAAUC & \CtrlResZeroELAAcc & \CtrlResZeroELAAUC \\
+ViT-B/16 & ELA & \UsualViTELAAcc & \UsualViTELAAUC & \CtrlViTELAAcc & \CtrlViTELAAUC \\
+ResNet-18 (ImageNet) & ELA & \textbf{\UsualResPTELAAcc} & \textbf{\UsualResPTELAAUC} & \CtrlResPTELAAcc & \CtrlResPTELAAUC \\
+ResNet-18 (ImageNet) & RGB & \UsualResPTRGBAcc & \UsualResPTRGBAUC & \textbf{\CtrlResPTRGBAcc} & \textbf{\CtrlResPTRGBAUC} \\
+\bottomrule
+\end{tabular}
+
+\bigskip
+\begin{itemize}
+  \item Desempenho real: \alert{acurácia \CtrlResPTRGBAcc, ROC-AUC \CtrlResPTRGBAUC} (acaso: \MajGrouped).
+  \item O \textbf{ELA deixa de ser vantagem}: ainda ajuda modelos treinados do zero, mas empata ou
+        perde nos pré-treinados.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\section{Confirmação externa}
+
+\begin{frame}{Columbia: um conjunto sem o atalho}
+\small
+Columbia: \ColAuth{} autênticas + \ColTamp{} montagens, \textbf{tudo TIFF sem compressão}.
+Modelos treinados no CASIA, testados \textbf{sem retreino} (ROC-AUC):
+
+\medskip
+\begin{columns}[T]
+\column{0.58\textwidth}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{Protocolo usual} & \multicolumn{2}{c}{Nosso protocolo} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Modelo & Ent. & CASIA & Columbia & CASIA & Columbia \\
+\midrule
+\tabinput{../paper/generated/tab_validation_both.tex}
+\bottomrule
+\end{tabular}
+
+\column{0.40\textwidth}
+\small
+\begin{itemize}
+  \item \textbf{Usual + ELA}: promete \ValRepELA, entrega \alert{\ValColELA}
+        (diferença \GapUsualELA). A estimativa sem atalho previa \ValEstELA.
+  \item \textbf{Nosso protocolo + ELA}: diferença menor (\GapCtrlELA), mas o ELA continua não
+        transferindo.
+  \item \textbf{Melhor no Columbia}: ResNet-18 ImageNet + RGB do nosso protocolo,
+        \CtrlResPTRGBAUC{} \(\rightarrow\) \alert{\ColPFourBestAUC}.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{O que o protocolo controlado é --- e o que não é}
+\begin{itemize}
+  \item É um instrumento de \textbf{medição}: dá o número honesto (\CtrlResPTRGBAUC{} em vez de
+        \UsualResPTELAAUC).
+  \item \textbf{Não} gera, em geral, detectores que generalizam melhor: no Columbia, com o mesmo
+        pré-processamento, ele ganha em \ColEqBetter, perde em \ColEqWorse{} e empata em \ColEqTie{}
+        dos 8 modelos.
+  \item Vantagens práticas do treino controlado:
+  \begin{itemize}
+    \item resiste ao ataque de re-salvamento (83--84\% de detecção em qualquer qualidade);
+    \item o melhor modelo é também o que melhor transfere (Columbia: ROC-AUC \ColPFourBestAUC).
+  \end{itemize}
+  \item O \textbf{ELA não transfere} em nenhum protocolo (aceita só \ColELASpecMin--\ColELASpecMax{}
+        das autênticas do Columbia).
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\section{Fechamento}
+
+\begin{frame}{Limitações}
+\begin{itemize}
+  \item Um conjunto de treino e um de teste externo, pequeno (363 imagens).
+  \item Reproduzimos a receita da literatura; os modelos publicados não têm pesos disponíveis.
+  \item A recompressão também atenua traços legítimos de edição: o protocolo controlado tende a
+        \textbf{subestimar}.
+  \item Imagens reduzidas para 224\(\times\)224; não avaliamos se os modelos olham para a região
+        adulterada.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusões}
+\begin{enumerate}
+  \item No CASIA v2.0, \textbf{o arquivo revela a classe}: só metadados dão \MetaAccRandom.
+  \item Isso torna os detectores \textbf{evadíveis por um simples re-salvamento}.
+  \item Sob controle, o desempenho real é \textbf{ROC-AUC \CtrlResPTRGBAUC} (não \UsualResPTELAAUC), e o
+        ELA deixa de ajudar.
+  \item Um conjunto externo \textbf{confirma} a inflação.
+\end{enumerate}
+
+\medskip
+\begin{block}{Recomendações para quem avalia detectores}
+Linha de base só com metadados $\cdot$ divisão por origem $\cdot$ recompressão das duas classes
+$\cdot$ teste de re-salvamento $\cdot$ um segundo conjunto de dados
+\end{block}
+\end{frame}
+
+\begin{frame}[standout]
+Obrigado!
+
+\medskip
+\normalsize Perguntas?
+\end{frame}
+
+\end{document}

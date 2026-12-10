@@ -1,0 +1,493 @@
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{icomma}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Basta re-salvar: como um JPEG engana detectores de adulteração
+de imagens treinados no CASIA v2.0}, pdfauthor={Gabriel L. Bonavina}}
+
+% Every experimental number comes from scripts/paper_assets.py.
+\input{generated/numbers.tex}
+% \input that works inside tabular (the primitive, so \bottomrule after it is not misplaced)
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+
+\begin{document}
+
+\title{Basta re-salvar: como um JPEG engana detectores de adulteração
+de imagens treinados no CASIA v2.0}
+
+\author{\IEEEauthorblockN{Gabriel L. Bonavina}
+\IEEEauthorblockA{Instituto de Ciência e Tecnologia (ICT)\\
+Universidade Federal de São Paulo (UNIFESP)\\
+São José dos Campos, SP, Brasil\\
+gabriel.bonavina@unifesp.br}}
+
+\maketitle
+
+\begin{abstract}
+Detectores automáticos de adulteração de imagens são vendidos como ferramenta de perícia digital
+e de combate à desinformação. O CASIA v2.0 é o conjunto de dados mais usado para avaliá-los, e
+trabalhos recentes relatam de 93\% a 99\% de acurácia nele, em geral com Análise de Nível de Erro
+(ELA). Mostramos que esses números medem, em grande parte, \emph{como os arquivos foram gravados}, e
+não a adulteração: as imagens adulteradas estão em TIFF sem compressão ou em JPEG de qualidade 93,
+e as autênticas em JPEG de qualidade 84 ou 90. Uma regra que lê apenas o formato e a qualidade JPEG
+do arquivo, sem olhar um pixel, acerta \MetaAccRandom{} do teste. Esse atalho é explorável: depois
+de re-salvar as imagens adulteradas como JPEG, uma ResNet-18 sobre ELA que as detectava em
+\AtkResNetBefore{} dos casos passa a detectar entre \AtkResNetAfterMin{} e \AtkResNetAfterMax.
+Propomos um protocolo de avaliação controlado, que divide os dados por imagem de origem e recomprime
+as duas classes da mesma forma. Nele, o melhor modelo atinge acurácia \CtrlResPTRGBAcc{} e ROC-AUC
+\CtrlResPTRGBAUC, contra \UsualResPTELAAcc{} e \UsualResPTELAAUC{} no protocolo usual, e resiste ao
+ataque. Um teste num segundo conjunto de dados confirma a inflação: modelos com ELA que valiam ROC-AUC
+\ValRepELA{} no CASIA valem \ValColELA{} no conjunto Columbia, próximo dos \ValEstELA{} que o nosso
+protocolo estima.
+\end{abstract}
+
+\begin{IEEEkeywords}
+perícia digital, detecção de adulteração, anti-forense, aprendizado por atalho, ELA, CASIA v2.0,
+vazamento de dados
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introdução}
+
+Imagens adulteradas sustentam fraudes documentais, desinformação e a fabricação de provas.
+Detectores automáticos prometem uma triagem em escala, e a pergunta que interessa à segurança da
+informação é simples: o detector resiste a um adversário que sabe que está sendo examinado? Um
+detector contornado por uma operação trivial dá uma falsa sensação de segurança, o que é pior do
+que não ter detector.
+
+O CASIA v2.0~\cite{dong2013casia} é o conjunto de dados mais usado para treinar e comparar
+classificadores de imagens autênticas e adulteradas. Trabalhos recentes relatam de 93\% a 99\% de
+acurácia nele~\cite{nagm2024elacnn,elamobilenet2025,iieta_mobilenet,joshi2022ela}, quase sempre
+com Análise de Nível de Erro (ELA)~\cite{krawetz2007ela}. Nossos experimentos iniciais reproduziram
+esse quadro com quatro redes neurais e um Random Forest: de 87\% a 92\% de acurácia com ELA, de 14
+a 24 pontos acima da imagem colorida comum (RGB).
+
+Este artigo mostra que esses números não medem o que parecem medir e responde a três perguntas:
+\begin{enumerate}
+\item Quanto do desempenho relatado no CASIA v2.0 vem da forma como os arquivos foram gravados?
+\item Um adversário consegue explorar isso para enganar o detector?
+\item Qual é o desempenho real quando esse efeito é removido?
+\end{enumerate}
+
+\textbf{Resultados principais.} (i)~O formato e a qualidade JPEG do arquivo revelam a classe:
+uma regra que só lê esses dois atributos acerta \MetaAccRandom{} do teste, mais que qualquer modelo
+treinado. Além disso, \LeakTestTp{} das imagens adulteradas de teste foram montadas a partir de
+imagens presentes no treino. (ii)~Basta re-salvar a imagem adulterada como JPEG para que os detectores
+com ELA deixem de detectar a maioria delas. (iii)~Num protocolo controlado, o desempenho real é
+acurácia \CtrlResPTRGBAcc{} e ROC-AUC \CtrlResPTRGBAUC, e o ELA deixa de ser vantagem. Um segundo
+conjunto de dados (Columbia) confirma que a inflação existe e tem o tamanho que medimos.
+
+% =====================================================================
+\section{Conceitos utilizados}
+
+\textbf{ELA.} A Análise de Nível de Erro re-salva a imagem como JPEG (aqui, em qualidade 90) e mostra
+a diferença entre a original e a re-salva. Regiões com histórico de compressão diferente do resto da
+imagem, como um objeto colado, tendem a aparecer com outro nível de erro.
+
+\textbf{Atalho.} Um modelo aprende um atalho quando usa uma regra simples que separa os dados de
+treino mas não tem relação com a tarefa~\cite{geirhos2020shortcut}. Aqui, a regra seria ``arquivo sem
+compressão ou JPEG de alta qualidade é adulterado''.
+
+\textbf{Vazamento de origem.} Cada imagem adulterada do CASIA v2.0 é montada com pedaços de uma ou
+duas imagens autênticas do próprio conjunto. Se a adulterada está no teste e sua imagem de origem
+está no treino, o modelo pode reconhecer o conteúdo em vez de detectar a edição.
+
+\textbf{Métricas.} A \emph{acurácia} é a fração de imagens classificadas corretamente; para
+comparação, chutar sempre a classe mais frequente dá \MajRandom{} no teste usual e \MajGrouped{} no
+controlado. A \emph{ROC-AUC} é a probabilidade de o modelo dar nota de ``adulterada'' maior a uma
+adulterada do que a uma autêntica escolhida ao acaso (0,5 é acaso; 1 é perfeito); ela não depende do
+limiar de decisão. A \emph{taxa de detecção} (recall) é a fração de adulteradas detectadas, e a
+\emph{especificidade} é a fração de autênticas aceitas como autênticas.
+
+% =====================================================================
+\section{Revisão da literatura}
+
+Métodos clássicos para o CASIA v2.0 combinam descritores de textura e do domínio da DCT; métodos
+profundos usam CNNs treinadas do zero~\cite{rota2016badteacher} ou redes pré-treinadas sobre a imagem
+ou sobre o ELA~\cite{joshi2022ela,nagm2024elacnn,elamobilenet2025}. Nenhum desses trabalhos controla
+formato, qualidade JPEG ou origem das imagens. Métodos como o CAT-Net~\cite{kwon2022catnet} usam traços
+de compressão JPEG de propósito, para localizar regiões editadas dentro de uma imagem; o problema que
+estudamos é outro: o traço de compressão separar as \emph{classes} do conjunto por causa da forma como
+ele foi montado. Ataques deliberados contra ferramentas de perícia, a chamada anti-forense, são estudados há mais de uma
+década: Stamm e Liu~\cite{stamm2011antiforensics} mostram como apagar os traços de compressão JPEG de uma
+imagem, e Böhme e Kirchner~\cite{bohme2013counterforensics} sistematizam ataques contra perícia de imagens.
+O ataque que exploramos é muito mais simples: não esconde nenhum traço, apenas aproveita o fato de o
+detector ter aprendido o formato do arquivo. O trabalho mais próximo é o de Mandala~\cite{mandala2026format}, que observou que 60\%
+das adulteradas do CASIA v2.0 são TIFF e propôs avaliar só o subconjunto JPEG. Mostramos na
+Seção~\ref{sec:auditoria} que esse controle não basta: dentro do subconjunto JPEG, a qualidade JPEG
+continua separando as classes.
+
+% =====================================================================
+\section{Auditoria do CASIA v2.0}\label{sec:auditoria}
+
+O CASIA v2.0 tem 7.491 imagens autênticas e 5.123 adulteradas. Estimamos a qualidade JPEG de cada
+arquivo pela sua tabela de quantização.
+
+\begin{table}[!htbp]
+\centering
+\caption{Como cada classe está gravada no CASIA v2.0. As duas classes quase não se sobrepõem.}
+\label{tab:composicao}
+\begin{tabular}{llr}
+\toprule
+Classe & Formato gravado & Imagens \\
+\midrule
+\tabinput{generated/tab_composition.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{A classe está escrita no arquivo.} Na Tabela~\ref{tab:composicao}, 60\% das adulteradas
+estão em TIFF sem compressão, e 92\% das adulteradas JPEG estão em qualidade 93; as autênticas são
+quase todas JPEG de qualidade 84 (4.089) ou 90 (1.992). Treinamos uma árvore de decisão que recebe
+só dois atributos do arquivo, ``é JPEG?'' e ``qual a qualidade?'', sem nenhum pixel. Ela aprende a
+regra ``sem compressão ou qualidade 93 $\rightarrow$ adulterada'' e acerta \MetaAccRandom{} do teste
+(ROC-AUC \MetaAUCRandom), mais do que todos os modelos que treinamos. No subconjunto somente JPEG
+proposto por~\cite{mandala2026format}, a qualidade JPEG sozinha atinge ROC-AUC 0,992, valor igual ao
+que aquele trabalho obtém com 405 descritores.
+
+\textbf{O ELA enxerga a qualidade.} O erro médio do ELA vai de 0,28 nas autênticas de qualidade
+85--92 a 3,21 nas de qualidade 95 ou mais. Cinco estatísticas globais desse erro, sem nenhuma
+informação de onde ele está na imagem, já classificam com ROC-AUC \ProbeRawAUCRandom.
+
+\textbf{Vazamento de origem.} O nome de cada adulterada indica suas imagens de origem
+(\texttt{Tp\_D\_CND\_M\_N\_ani00018\_sec00096\_00138} usa \texttt{Au\_ani\_00018} e
+\texttt{Au\_sec\_00096}). Na divisão aleatória usual entre treino e teste, \LeakTestTp{} das
+adulteradas de teste têm uma imagem de origem no treino.
+
+% =====================================================================
+\section{Metodologia}\label{sec:metodo}
+
+\subsection{Modelo de ameaça}\label{sec:ameaca}
+
+\textbf{Defensor.} Usa um detector treinado no CASIA v2.0 para triar imagens, por exemplo numa
+plataforma que verifica imagens enviadas ou numa perícia preliminar. \textbf{Adversário.} Quer que uma
+imagem adulterada seja aceita como autêntica (evasão). \textbf{Conhecimento.} Caixa-preta: não conhece o
+modelo, seus pesos nem seus dados de treino; sabe apenas que existe um detector. \textbf{Capacidade.}
+Pode aplicar operações comuns de processamento antes de enviar a imagem; estudamos a mais comum delas,
+re-salvar como JPEG. \textbf{Custo.} Nulo: a operação é feita por qualquer editor de imagens e acontece
+até sem intenção, porque redes sociais e aplicativos de mensagens recomprimem as imagens enviadas.
+\textbf{Fora do escopo.} Um adversário \emph{adaptativo}, que conhece a defesa e escolhe outras operações
+ou técnicas anti-forenses específicas, e ataques adversariais baseados em gradiente.
+
+\subsection{Protocolo usual e protocolo controlado}
+
+O \textbf{protocolo usual} é o da literatura e dos nossos experimentos iniciais: divisão aleatória
+estratificada (80\% treino, 10\% validação, 10\% teste) e imagens usadas como estão gravadas. O
+\textbf{protocolo controlado} aplica três correções (Tabela~\ref{tab:protocolos}):
+
+\begin{table}[!htbp]
+\centering
+\caption{Os dois protocolos de avaliação comparados no artigo.}
+\label{tab:protocolos}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+ & Usual & Controlado \\
+\midrule
+Divisão treino/teste & aleatória & por imagem de origem \\
+Recompressão das duas classes & -- & \checkmark \\
+Mesmo histórico de compressão & -- & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{enumerate}
+\item \textbf{Divisão por imagem de origem.} Imagens que compartilham uma imagem de origem ficam todas
+no mesmo lado (treino, validação ou teste). Algumas autênticas são reaproveitadas dezenas de vezes, o
+que liga 30\% do conjunto num único grupo; dividimos esse grupo em comunidades de
+Louvain~\cite{blondel2008louvain} e descartamos as \GroupedDropped{} adulteradas (1,9\%) que ficariam
+divididas entre dois lados. Nenhuma imagem de teste compartilha origem com o treino.
+\item \textbf{Recompressão.} Toda imagem, de qualquer classe, é re-salva como JPEG numa qualidade
+sorteada entre 70 e 95, independentemente da classe, antes de entrar no modelo. Assim o formato e a
+qualidade gravados deixam de indicar a classe.
+\item \textbf{Mesmo histórico de compressão.} As adulteradas do CASIA v2.0 são montagens de autênticas
+JPEG salvas depois como JPEG (40\%, quase todas em qualidade 93) ou como TIFF (60\%). Damos o mesmo
+histórico às autênticas, sem a edição: 40\% delas são re-salvas em qualidade 93 antes da recompressão.
+\end{enumerate}
+
+Para saber \emph{qual} correção importa, também avaliamos versões intermediárias, com só a primeira
+correção (``sem vazamento de origem'') ou só a segunda (``sem atalho de compressão'').
+
+\subsection{Modelos}
+
+Usamos cinco modelos: uma CNN própria (três blocos convolucionais, 1,48\,M parâmetros), a
+ResNet-18~\cite{he2016resnet} treinada do zero e a partir de pesos do ImageNet, o
+ViT-B/16~\cite{dosovitskiy2021vit} pré-treinado no ImageNet, e um Random Forest sobre descritores
+clássicos (cor, textura e gradientes). Cada um recebe a imagem em RGB ou em ELA, redimensionada para
+224$\times$224. As redes treinam por 10 épocas e avalia-se a época com menor erro de validação. Cada
+configuração foi treinada três vezes (sementes diferentes) e relatamos média e desvio padrão.
+A implementação usa PyTorch e torchvision~\cite{paszke2019pytorch} (arquiteturas e pesos pré-treinados),
+scikit-learn~\cite{pedregosa2011sklearn} (Random Forest, árvore de decisão e métricas),
+scikit-image~\cite{vanderwalt2014skimage} (descritores) e NetworkX~\cite{hagberg2008networkx} (comunidades de
+Louvain).
+
+\subsection{Testes adicionais}
+
+\textbf{Ataque por re-salvamento.} Re-salvamos todas as imagens de teste como JPEG numa única
+qualidade (70, 80, 84, 90, 93, 95 ou 99) e medimos quantas adulteradas o modelo ainda detecta. Isso
+simula um adversário que re-salva a imagem antes de enviá-la, o que redes sociais e aplicativos de
+mensagem já fazem automaticamente.
+
+\textbf{Segundo conjunto de dados.} Avaliamos os modelos, sem retreino, no conjunto Columbia de emendas
+sem compressão~\cite{hsu2006columbia}: \ColAuth{} imagens autênticas e \ColTamp{} montagens de fotos de
+duas câmeras, \emph{todas em TIFF sem compressão nas duas classes}. Como ali o formato não indica a
+classe, ele mede o que os modelos realmente aprenderam.
+
+\begin{table*}[t]
+\centering
+\caption{Resultado no teste do CASIA v2.0 nos dois protocolos (média $\pm$ desvio padrão de três
+treinos). Chutar a classe mais frequente dá acurácia \MajRandom{} (usual) e \MajGrouped{}
+(controlado).}
+\label{tab:principal}
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{Protocolo usual} & \multicolumn{2}{c}{Protocolo controlado} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Modelo & Entrada & Acurácia & ROC-AUC & Acurácia & ROC-AUC \\
+\midrule
+\tabinput{generated/tab_main.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_ladder.pdf}
+\caption{ROC-AUC no teste do CASIA v2.0 aplicando uma correção de cada vez. As barras partem de 0,5
+(acaso); os traços mostram o desvio padrão de três treinos. A linha cinza é a regra que lê apenas o
+formato e a qualidade JPEG do arquivo. Com ELA, o desempenho cai quando a compressão é controlada e
+quase não muda quando só o vazamento de origem é removido; com RGB, quase nada muda.}
+\label{fig:escada}
+\end{figure*}
+
+% =====================================================================
+\section{Experimentos e resultados}
+
+\subsection{O protocolo usual reproduz a literatura, o controlado não}
+
+
+
+A Tabela~\ref{tab:principal} resume o artigo. No protocolo usual, os modelos com ELA atingem ROC-AUC
+de \UsualELAAUCMin{} a \UsualELAAUCMax; o melhor, a ResNet-18 pré-treinada com ELA, chega a acurácia
+\UsualResPTELAAcc, na faixa da literatura e ainda abaixo da regra que só lê o arquivo
+(\MetaAccRandom). No protocolo controlado, as redes ficam entre \CtrlAccMin{} e \CtrlAccMax{} de
+acurácia, e o melhor modelo passa a ser a ResNet-18 pré-treinada com \emph{RGB}: acurácia
+\CtrlResPTRGBAcc{} e ROC-AUC \CtrlResPTRGBAUC. O ELA deixa de ser vantagem: ele ainda ajuda a
+ResNet-18 treinada do zero e o Random Forest, mas empata ou perde nos modelos pré-treinados.
+
+\subsection{Qual correção importa: a compressão}
+
+
+
+A Figura~\ref{fig:escada} aplica uma correção de cada vez. Remover só o vazamento de origem quase não
+muda as redes (diferença de no máximo \AblLeakELAMax{} na ROC-AUC com ELA): o atalho de compressão
+continua lá, e a regra que só lê o arquivo segue acertando \MetaAccGrouped. Remover só o atalho de
+compressão derruba a ROC-AUC das redes com ELA em \AblCompELAMin{} a \AblCompELAMax, enquanto as redes
+com RGB perdem no máximo \AblCompRGBMax. A inflação do protocolo usual vem, portanto, quase toda da
+compressão. O vazamento de origem pesa sobretudo no Random Forest com RGB, cujos descritores memorizam
+o conteúdo das imagens de origem (acurácia de 0,734 para 0,642).
+
+\subsection{O ataque: basta re-salvar}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_attack.pdf}
+\caption{Fração das imagens adulteradas que cada modelo (entrada ELA) ainda detecta quando todo o teste
+é re-salvo como JPEG numa qualidade fixa; ``orig.'' são os arquivos como gravados. Em cima: modelos
+treinados no protocolo usual perdem a maior parte das detecções. Embaixo: modelos treinados no
+protocolo controlado perdem muito menos, sem passar a chamar tudo de adulterado: depois do
+re-salvamento, eles ainda aceitam cerca de 75\% das autênticas (Tabela~\ref{tab:ataque}). O ponto
+``orig.'' desses modelos está fora do seu protocolo (arquivos sem recompressão, 60\% deles TIFF) e
+reflete o mesmo viés contra imagens nunca comprimidas que os faz recusar autênticas no conjunto
+Columbia (Seção~\ref{sec:columbia}).}
+\label{fig:ataque}
+\end{figure}
+
+
+
+
+\begin{table}[!htbp]
+\centering
+\caption{Ataque por re-salvamento: adulteradas detectadas com os arquivos originais, depois de
+re-salvar em JPEG (média das qualidades 70 a 99) e no pior caso, e autênticas aceitas
+(especificidade) depois de re-salvar.}
+\label{tab:ataque}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lllcccc}
+\toprule
+Prot. & Modelo & Ent. & Orig. & Re-salva & Pior & Espec. \\
+\midrule
+\tabinput{generated/tab_attack.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Se o detector decide pela compressão do arquivo, re-salvar uma adulterada como JPEG deveria
+escondê-la. É o que acontece (Figura~\ref{fig:ataque}, Tabela~\ref{tab:ataque}). A ResNet-18
+pré-treinada com ELA do protocolo usual detecta \AtkResNetBefore{} das adulteradas como estão gravadas
+e só de \AtkResNetAfterMin{} a \AtkResNetAfterMax{} depois de re-salvas; o ViT-B/16 cai de
+\AtkViTBefore{} para \AtkViTAfterMin--\AtkViTAfterMax. O pior caso ocorre em qualidade 90, a mesma que
+o ELA usa, mas mesmo nas qualidades 70, 80 e 84 as quatro redes com ELA detectam só de 9\% a 18\% das
+adulteradas. O ataque não exige conhecimento do modelo, apenas uma operação que qualquer editor de
+imagens, rede social ou aplicativo de mensagens faz por padrão. A matriz de confusão da
+Figura~\ref{fig:confusao} mostra o efeito de forma direta: re-salvas em qualidade 84, \CMAtkUsualTpAsAu{}
+das adulteradas passam como autênticas. Treinadas no protocolo controlado, as
+redes com ELA ainda detectam de 69\% a 80\% das adulteradas re-salvas, e o melhor modelo controlado
+(ResNet-18 pré-treinada com RGB) detecta de 83\% a 84\% em qualquer qualidade. Essa resistência é
+esperada, porque o treino controlado já inclui recompressão; a Seção~\ref{sec:limitacoes} discute o que
+isso não cobre.
+
+\subsection{Confirmação externa no conjunto Columbia}\label{sec:columbia}
+
+
+
+
+Os resultados anteriores usam só o CASIA v2.0. O conjunto Columbia permite checá-los num conjunto
+independente, onde o atalho não existe porque as duas classes estão no mesmo formato. Ele responde a
+três perguntas diferentes, que convém separar.
+
+\textbf{O número do protocolo usual é inflado?} Sim. A Tabela~\ref{tab:validacao} compara, para os
+modelos treinados no protocolo usual, três valores: a ROC-AUC que o protocolo usual relata no CASIA, a
+ROC-AUC que medimos no CASIA quando o atalho é removido do teste (imagens re-salvas numa qualidade
+comum), e a ROC-AUC no Columbia. Os modelos com ELA, que valem em média \ValRepELA{} segundo o protocolo
+usual, valem \ValColELA{} no Columbia, próximo dos \ValEstELA{} que a nossa medição sem atalho previa.
+O conjunto externo confirma a inflação e o seu tamanho. Os modelos com RGB, que dependem menos do atalho,
+perdem bem menos entre o CASIA e o Columbia.
+
+\begin{table}[!htbp]
+\centering
+\caption{Validação externa dos modelos treinados no protocolo usual (ROC-AUC). ``Relatado'': teste
+usual do CASIA. ``Sem atalho'': teste do CASIA re-salvo numa qualidade comum (média de 70 a 99).
+``Columbia'': outro conjunto de dados, sem retreino.}
+\label{tab:validacao}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Modelo & Ent. & Relatado & Sem atalho & Columbia \\
+\midrule
+\tabinput{generated/tab_validation.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Conjunto Columbia (sem retreino): ROC-AUC e autênticas aceitas (especificidade), média de
+três treinos.}
+\label{tab:columbia}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{Prot. usual} & \multicolumn{2}{c}{Prot. controlado} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Modelo & Ent. & AUC & Espec. & AUC & Espec. \\
+\midrule
+\tabinput{generated/tab_columbia_simple.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Os modelos com ELA erram do jeito que o atalho prevê?} Sim, e nas duas direções
+(Figura~\ref{fig:confusao}). No Columbia, todas as imagens são TIFF sem compressão, e a regra ``sem
+compressão $\rightarrow$ adulterada'' manda chamar tudo de adulterado: os modelos com ELA do protocolo
+usual detectam \ColPZeroELARecall{} das montagens, mas aceitam só \ColPZeroELASpec{} das autênticas
+(Tabela~\ref{tab:columbia}); os modelos com RGB do mesmo protocolo não têm esse problema (especificidade
+\ColPZeroRGBSpec). No ataque, o erro se inverte: depois do re-salvamento em JPEG, o mesmo modelo deixa
+passar \CMAtkUsualTpAsAu{} das adulteradas como autênticas. O modelo do protocolo controlado erra nas
+duas classes, mas não colapsa para nenhuma delas.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_confusion.pdf}
+\caption{Matrizes de confusão (percentual de cada classe verdadeira, três treinos somados) do melhor
+modelo de cada protocolo. Em cima, o conjunto Columbia: o modelo do protocolo usual chama
+\CMColUsualAuAsTp{} das autênticas de adulteradas. Embaixo, o teste do CASIA re-salvo em JPEG de
+qualidade 84 (o ataque): o mesmo modelo deixa passar \CMAtkUsualTpAsAu{} das adulteradas. O modelo do
+protocolo controlado não colapsa para nenhuma classe.}
+\label{fig:confusao}
+\end{figure}
+
+
+
+\textbf{Treinar no protocolo controlado gera detectores melhores fora do CASIA?} Em geral, não, e isso
+precisa ficar claro. O protocolo controlado é antes de tudo um instrumento de \emph{medição}: ele dá o
+número honesto (\CtrlResPTRGBAUC{} em vez de \UsualResPTELAAUC). Como forma de \emph{treinar}, ele
+produz modelos de qualidade real parecida com os do protocolo usual. Comparando os dois no Columbia com
+o mesmo pré-processamento de teste, o controlado é melhor em \ColEqBetter{} dos oito modelos, pior em
+\ColEqWorse{} e equivalente em \ColEqTie{} (intervalo de confiança de 95\% por \emph{bootstrap}). As
+vantagens práticas do treino controlado são outras: os modelos resistem ao ataque de re-salvamento, e o
+melhor deles, a ResNet-18 pré-treinada com RGB, é também o que melhor transfere para o Columbia (ROC-AUC
+\ColPFourBestAUC, contra \ColPZeroBestAUC{} no protocolo usual). O ELA, por outro lado, não transfere bem
+em nenhum protocolo: sua especificidade no Columbia fica entre \ColELASpecMin{} e \ColELASpecMax.
+
+\subsection{Um viés que permanece}
+
+Mesmo no protocolo controlado, os modelos tendem a desconfiar de autênticas gravadas em alta
+qualidade: a nota média de ``adulterada'' dada a autênticas vai de \ResidPFourLow{} (qualidade 90 ou
+menos) a \ResidPFourHigh{} (qualidade 95 ou mais). Como 88\% das autênticas do CASIA estão em qualidade
+90 ou menos, os modelos aprenderam que imagem com detalhe fino é suspeita. Esse viés não infla os
+números: ele gera falsos positivos, e dar às autênticas de teste o histórico de compressão das
+adulteradas não piorou nenhum dos \HistN{} modelos (ROC-AUC $+$\HistDAUCMean{} em média). Ele também
+explica parte das autênticas recusadas no Columbia, cujas fotos de câmera nunca foram comprimidas.
+
+% =====================================================================
+\section{Discussão}
+
+\textbf{Implicações para a segurança.} Um detector avaliado no protocolo usual do CASIA v2.0 oferece uma
+garantia ilusória. Seu modelo de ameaça implícito supõe que o adversário entrega o arquivo exatamente como
+o conjunto de dados o grava. Mas re-salvar uma imagem em JPEG é a operação mais comum da internet, e
+contra esse adversário um detector ``de 92\%'' passa a detectar uma minoria das adulterações. Na outra
+direção, um detector baseado em ELA aplicado a fotos de câmera sem compressão acusa a maioria das
+autênticas.
+
+\textbf{Recomendações para quem avalia detectores.} (i)~Relatar uma linha de base que use apenas
+metadados do arquivo: se ela empata com o modelo, o modelo não demonstrou nada. (ii)~Dividir os dados
+por imagem de origem. (iii)~Recomprimir as duas classes da mesma forma. (iv)~Relatar a robustez a
+re-salvamento como parte da avaliação. (v)~Testar em pelo menos um segundo conjunto de dados.
+
+\textbf{Limitações.}\label{sec:limitacoes} A resistência dos modelos controlados ao re-salvamento é, em
+parte, consequência do próprio treino, que já inclui recompressão: testamos a defesa contra a operação
+que ela foi feita para neutralizar. Não avaliamos um adversário adaptativo (Seção~\ref{sec:ameaca}), que,
+conhecendo a defesa, usaria outras operações, como redimensionar, recortar ou adicionar ruído, ou
+técnicas anti-forenses específicas~\cite{stamm2011antiforensics,bohme2013counterforensics}; essa é a
+principal extensão de segurança deste trabalho. Além disso, treinamos num único conjunto de dados e testamos a transferência em apenas um outro,
+pequeno (363 imagens); a auditoria deve ser repetida em conjuntos maiores
+(DEFACTO~\cite{mahfoudi2019defacto}, IMD2020~\cite{novozamsky2020imd2020}). Avaliamos reproduções da
+receita da literatura, não os modelos publicados, cujos pesos não estão disponíveis. A recompressão do
+protocolo controlado também atenua traços legítimos de edição, de modo que ele tende a subestimar o que
+um detector alcança em imagens de histórico homogêneo. As imagens são reduzidas para 224$\times$224, o
+que descarta detalhes finos. Também não verificamos se os modelos olham para a região adulterada: alta
+acurácia de classificação não garante localização.
+
+% =====================================================================
+\section{Conclusão}
+
+O desempenho relatado no CASIA v2.0 mede, em grande parte, como os arquivos foram gravados: o formato e a
+qualidade JPEG separam as classes melhor do que qualquer modelo. Esse atalho torna os detectores
+evadíveis por um simples re-salvamento. Num protocolo que divide os dados por origem e recomprime as duas
+classes da mesma forma, o desempenho real cai de ROC-AUC \UsualResPTELAAUC{} para \CtrlResPTRGBAUC, o
+ELA deixa de ser vantagem, e os modelos passam a resistir ao ataque. O conjunto Columbia confirma, de
+forma independente, que a inflação existe e tem o tamanho medido. Para um detector que precisa funcionar
+no mundo real, a escolha mais segura entre as que testamos é uma rede pré-treinada com entrada RGB, e o
+ELA, a menos indicada. Como trabalho futuro, propomos treinar com as máscaras de adulteração para forçar
+o modelo a olhar a região editada, avaliar a localização e repetir a auditoria em outros conjuntos de
+dados.
+
+\textbf{Disponibilidade.} Código, resultados por imagem de todos os modelos e instruções de
+reprodução estão em \url{https://github.com/gbonavina/mt-unet}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../experiments/references}
+
+\end{document}
